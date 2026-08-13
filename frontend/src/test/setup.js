@@ -1,42 +1,21 @@
 import '@testing-library/jest-dom'
 
-const originalFetch = global.fetch
-
-function normalizeUrl(input) {
-  const raw = typeof input === 'string' ? input : (input?.url ?? String(input))
-  return raw.replace(/^https?:\/\/[^/]+/, '')
+// Mock WebSocket for tests
+globalThis.WebSocket = class WebSocket {
+    constructor(url) {
+        this.url = url
+        this.readyState = 1
+        this.onopen = null
+        this.onmessage = null
+        this.onclose = null
+        this.onerror = null
+    }
+    send() {}
+    close() { this.readyState = 3; if (this.onclose) this.onclose({}) }
 }
 
-function okJson(data) {
-  return {
-    ok: true,
-    json: async () => data,
-  }
-}
-
-beforeEach(() => {
-  global.fetch = vi.fn(async (input) => {
-    const url = normalizeUrl(input)
-
-    if (url.includes('/api/stream/recording')) {
-      return okJson({
-        recording: false,
-        path: null,
-      })
-    }
-
-    if (url.includes('/api/sessions/history/list')) {
-      return okJson({
-        status: 'ok',
-        sessions: [],
-      })
-    }
-
-    return okJson({})
-  })
-})
-
-afterEach(() => {
-  global.fetch = originalFetch
-  vi.clearAllMocks()
+// Mock navigator.mediaDevices for EEG hardware access
+Object.defineProperty(globalThis.navigator, 'mediaDevices', {
+    value: { getUserMedia: () => Promise.resolve(new MediaStream()) },
+    writable: true,
 })
