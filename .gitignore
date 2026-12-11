@@ -44,3 +44,6 @@ improve_bandpower_dynamics.py
 .vscode/
 .idea/
 tools/
+node_modules/
+.coverage
+*.bak-2026-07-08
